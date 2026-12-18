@@ -277,6 +277,7 @@
         CDVWebViewUIDelegate *uiDelegate = [[CDVWebViewUIDelegate alloc] initWithViewController:self.viewController];
 
         uiDelegate.title = [[NSBundle mainBundle] objectForInfoDictionaryKey:@"CFBundleDisplayName"];
+        uiDelegate.motionPermissionGrantType = [self parsePermissionGrantType:[settings cordovaSettingForKey:@"DeviceMotionPermissionGrantType"]];
         uiDelegate.mediaPermissionGrantType = [self parsePermissionGrantType:[settings cordovaSettingForKey:@"MediaPermissionGrantType"]];
         uiDelegate.allowNewWindows = [settings cordovaBoolSettingForKey:@"AllowNewWindows" defaultValue:NO];
 
@@ -463,7 +464,7 @@
 - (CDVWebViewPermissionGrantType)parsePermissionGrantType:(NSString*)optionString
 {
     CDVWebViewPermissionGrantType result = CDVWebViewPermissionGrantType_GrantIfSameHost_ElsePrompt;
-    
+
     if (optionString != nil){
         if ([optionString isEqualToString:@"prompt"]) {
             result = CDVWebViewPermissionGrantType_Prompt;
@@ -479,7 +480,7 @@
             NSLog(@"Invalid \"MediaPermissionGrantType\" was detected. Fallback to default value of \"grantIfSameHostElsePrompt\"");
         }
     }
-    
+
     return result;
 }
 
