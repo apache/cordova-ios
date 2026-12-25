@@ -22,6 +22,21 @@ const which = require('which');
 const checkReqs = require('../../lib/check_reqs');
 const versions = require('../../lib/versions');
 
+describe('check_all', () => {
+    it('checks general requirements without probing for ios-deploy', async () => {
+        spyOn(checkReqs, 'check_os').and.resolveTo('darwin');
+        spyOn(checkReqs, 'check_xcodebuild').and.resolveTo({ version: '16.0' });
+        spyOn(checkReqs, 'check_cocoapods').and.resolveTo({ version: '1.16.0' });
+        spyOn(checkReqs, 'check_ios_deploy').and.rejectWith(new Error('ios-deploy missing'));
+
+        const requirements = await checkReqs.check_all();
+
+        expect(checkReqs.check_ios_deploy).not.toHaveBeenCalled();
+        expect(requirements.map(req => req.id)).toEqual(['os', 'xcode', 'CocoaPods']);
+        expect(requirements.every(req => req.installed)).toBeTrue();
+    });
+});
+
 describe('check_ios_deploy', () => {
     beforeEach(() => {
         spyOn(which, 'sync').and.returnValue('/bin/ios-deploy');
