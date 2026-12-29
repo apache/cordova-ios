@@ -567,6 +567,19 @@ describe('Platform Api', () => {
                             compareListWithoutOrder(podfile_mock.removeSpec.calls.allArgs(), [[json2.name], [json3.name]]);
                         });
                 });
+                it('should use the configured deployment-target preference when rewriting the Podfile', () => {
+                    spyOn(api, 'getPlatformInfo').and.returnValue({
+                        projectConfig: {
+                            getPreference: (name, platform) =>
+                                name === 'deployment-target' && platform === 'ios' ? '18.0' : undefined
+                        }
+                    });
+                    return api.removePlugin(my_plugin)
+                        .then(() => {
+                            expect(Podfile_mod.Podfile).toHaveBeenCalledWith(
+                                jasmine.any(String), jasmine.any(String), '18.0');
+                        });
+                });
             });
         });
     });
