@@ -999,6 +999,38 @@ describe('prepare', () => {
                 expect(prop).toEqual('3.3');
             });
         });
+        it('should write SwiftModuleName preference to both configurations of the App target', () => {
+            cfg3.setPlatformPreference('SwiftModuleName', 'ios', 'MyModule');
+            writeFileSyncSpy.and.callThrough();
+            return updateProject(cfg3, p.locations).then(() => {
+                const proj = new XcodeProject(p.locations.pbxproj);
+                proj.parseSync();
+                expect(proj.getBuildProperty('PRODUCT_MODULE_NAME', 'Debug', 'App')).toEqual('"MyModule"');
+                expect(proj.getBuildProperty('PRODUCT_MODULE_NAME', 'Release', 'App')).toEqual('"MyModule"');
+                expect(proj.getBuildProperty('PRODUCT_NAME', undefined, 'App')).toEqual('"Hello Cordova"');
+
+                // Only the App target has it, not the project
+                const contents = fs.readFileSync(p.locations.pbxproj, 'utf-8');
+                expect(contents.match(/PRODUCT_MODULE_NAME = /g).length).toEqual(2);
+            });
+        });
+        it('should write a SwiftModuleName preference with a build setting unchanged', () => {
+            cfg3.setPlatformPreference('SwiftModuleName', 'ios', '$(TARGET_NAME)');
+            writeFileSyncSpy.and.callThrough();
+            return updateProject(cfg3, p.locations).then(() => {
+                const proj = new XcodeProject(p.locations.pbxproj);
+                proj.parseSync();
+                const prop = proj.getBuildProperty('PRODUCT_MODULE_NAME', undefined, 'App');
+                expect(prop).toEqual('"$(TARGET_NAME)"');
+            });
+        });
+        it('should not write PRODUCT_MODULE_NAME without SwiftModuleName preference', () => {
+            writeFileSyncSpy.and.callThrough();
+            return updateProject(cfg3, p.locations).then(() => {
+                const contents = fs.readFileSync(p.locations.pbxproj, 'utf-8');
+                expect(contents).not.toContain('PRODUCT_MODULE_NAME');
+            });
+        });
 
         it('Test#002 : should write out the app id to info plist as CFBundleIdentifier', () => {
             const orig = cfg.getAttribute;
