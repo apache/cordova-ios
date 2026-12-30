@@ -42,6 +42,7 @@ typedef NS_ENUM(NSInteger, CDVWebViewPermissionGrantType) {
 
 @property (nonatomic, nullable, copy) NSString* title;
 @property (nonatomic, assign) BOOL allowNewWindows;
+@property (nonatomic, assign) CDVWebViewPermissionGrantType motionPermissionGrantType;
 @property (nonatomic, assign) CDVWebViewPermissionGrantType mediaPermissionGrantType;
 
 - (instancetype)initWithViewController:(CDVViewController*)vc;

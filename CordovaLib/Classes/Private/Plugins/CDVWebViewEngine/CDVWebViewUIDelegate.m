@@ -159,29 +159,34 @@
     // We do not allow closing the primary WebView
 }
 
-- (void)webView:(WKWebView *)webView requestMediaCapturePermissionForOrigin:(nonnull WKSecurityOrigin *)origin initiatedByFrame:(nonnull WKFrameInfo *)frame type:(WKMediaCaptureType)type decisionHandler:(nonnull void (^)(WKPermissionDecision))decisionHandler
+- (WKPermissionDecision) decidePermissionForOrigin:(nonnull WKSecurityOrigin *)origin onHost:(nonnull NSString *)host withPolicy:(CDVWebViewPermissionGrantType)policy
+{
+    if (policy == CDVWebViewPermissionGrantType_Prompt) {
+        return WKPermissionDecisionPrompt;
+    } else if (policy == CDVWebViewPermissionGrantType_Deny) {
+        return WKPermissionDecisionDeny;
+    } else if (policy == CDVWebViewPermissionGrantType_Grant) {
+        return WKPermissionDecisionGrant;
+    } else if ([origin.host isEqualToString:host]) {
+        return WKPermissionDecisionGrant;
+    } else if (policy == CDVWebViewPermissionGrantType_GrantIfSameHost_ElsePrompt) {
+        return WKPermissionDecisionPrompt;
+    }
+
+    return WKPermissionDecisionDeny;
+}
+
+- (void) webView:(WKWebView *)webView requestDeviceOrientationAndMotionPermissionForOrigin:(nonnull WKSecurityOrigin *)origin initiatedByFrame:(nonnull WKFrameInfo *)frame decisionHandler:(nonnull CDV_SWIFT_UI_ACTOR void (^)(enum WKPermissionDecision))decisionHandler
   API_AVAILABLE(ios(15.0))
 {
-    WKPermissionDecision decision;
-    
-    if (_mediaPermissionGrantType == CDVWebViewPermissionGrantType_Prompt) {
-        decision = WKPermissionDecisionPrompt;
-    }
-    else if (_mediaPermissionGrantType == CDVWebViewPermissionGrantType_Deny) {
-        decision = WKPermissionDecisionDeny;
-    }
-    else if (_mediaPermissionGrantType == CDVWebViewPermissionGrantType_Grant) {
-        decision = WKPermissionDecisionGrant;
-    }
-    else {
-        if ([origin.host isEqualToString:webView.URL.host]) {
-            decision = WKPermissionDecisionGrant;
-        }
-        else {
-            decision =_mediaPermissionGrantType == CDVWebViewPermissionGrantType_GrantIfSameHost_ElsePrompt ? WKPermissionDecisionPrompt : WKPermissionDecisionDeny;
-        }
-    }
-    
+    WKPermissionDecision decision = [self decidePermissionForOrigin:origin onHost:webView.URL.host withPolicy:_motionPermissionGrantType];
+    decisionHandler(decision);
+}
+
+- (void)webView:(WKWebView *)webView requestMediaCapturePermissionForOrigin:(nonnull WKSecurityOrigin *)origin initiatedByFrame:(nonnull WKFrameInfo *)frame type:(WKMediaCaptureType)type decisionHandler:(nonnull CDV_SWIFT_UI_ACTOR void (^)(WKPermissionDecision))decisionHandler
+  API_AVAILABLE(ios(15.0), macos(12.0))
+{
+    WKPermissionDecision decision = [self decidePermissionForOrigin:origin onHost:webView.URL.host withPolicy:_mediaPermissionGrantType];
     decisionHandler(decision);
 }
 
