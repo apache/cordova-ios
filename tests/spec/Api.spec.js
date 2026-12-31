@@ -69,6 +69,31 @@ describe('Platform Api', () => {
             });
         });
 
+        describe('requirements', () => {
+            beforeEach(() => {
+                spyOn(check_reqs, 'check_os').and.resolveTo('darwin');
+                spyOn(check_reqs, 'check_xcodebuild').and.resolveTo({ version: '16.0' });
+                spyOn(check_reqs, 'check_ios_deploy').and.resolveTo({ version: '1.12.2' });
+                spyOn(check_reqs, 'check_cocoapods').and.rejectWith(new Error('CocoaPods missing'));
+            });
+
+            it('skips CocoaPods when the platform has no Podfile', async () => {
+                spyOn(fs, 'existsSync').and.returnValue(false);
+                const requirements = await api.requirements();
+
+                expect(check_reqs.check_cocoapods).not.toHaveBeenCalled();
+                expect(requirements.map(req => req.id)).not.toContain('CocoaPods');
+            });
+
+            it('reports missing CocoaPods when the platform has a Podfile', async () => {
+                spyOn(fs, 'existsSync').withArgs(path.join(projectRoot, 'Podfile')).and.returnValue(true);
+                const requirements = await api.requirements();
+
+                expect(check_reqs.check_cocoapods).toHaveBeenCalled();
+                expect(requirements).toContain(jasmine.objectContaining({ id: 'CocoaPods', installed: false }));
+            });
+        });
+
         describe('run', () => {
             beforeEach(() => {
                 spyOn(check_reqs, 'run').and.returnValue(Promise.resolve());
